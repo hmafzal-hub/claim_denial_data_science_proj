@@ -1,0 +1,33 @@
+
+OP – Top 1% reviewed
+              precision    recall  f1-score   support
+
+           0      0.963     0.990     0.976    151959
+           1      0.036     0.010     0.015      5886
+
+    accuracy                          0.953    157845
+   macro avg      0.499     0.500     0.496    157845
+weighted avg      0.928     0.953     0.940    157845
+
+
+OP – Top 5% reviewed
+              precision    recall  f1-score   support
+
+           0      0.963     0.950     0.956    151959
+           1      0.039     0.052     0.045      5886
+
+    accuracy                          0.917    157845
+   macro avg      0.501     0.501     0.500    157845
+weighted avg      0.928     0.917     0.922    157845
+
+
+OP – Top 10% reviewed
+              precision    recall  f1-score   support
+
+           0      0.963     0.900     0.930    151959
+           1      0.038     0.101     0.055      5886
+
+    accuracy                          0.870    157845
+   macro avg      0.500     0.500     0.493    157845
+weighted avg      0.928     0.870     0.898    157845
+

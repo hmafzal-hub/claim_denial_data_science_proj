@@ -1,0 +1,187 @@
+# Denial Risk Prediction and Root Cause Modeling
+
+## Project Overview
+
+This project demonstrates how data science can be used to **predict claim denial risk early and support proactive business decisions**. Using CMS SynPUF claims data, I built and evaluated models that estimate the probability a claim will be denied and identify the key drivers behind denials.
+
+The focus is not just on predictive accuracy, but on:
+- actionable risk ranking
+- interpretability
+- realistic evaluation under operational constraints
+
+This project answers the question:
+
+> “Can we identify high-risk claims early enough to intervene, and do we understand why they are risky?”
+
+---
+
+## Data Sources
+
+This project uses **CMS Synthetic Public Use Files (SynPUF)**:
+
+- `beneficiary_summary.csv`
+- `inpatient_claims.csv`
+- `outpatient_claims.csv`
+
+After cleaning and standardization, these were persisted as Parquet files:
+
+- `beneficiary_summary_clean.parquet`
+- `inpatient_claims_clean.parquet`
+- `outpatient_claims_clean.parquet`
+
+---
+
+## Problem Definition
+
+### Target Variable (Denial Label)
+
+SynPUF does not contain an explicit denial flag.  
+A claim is labeled as **denied** using a standard proxy:
+
+- **Denied = 1** if `CLM_PMT_AMT == 0`
+- **Paid = 0** otherwise
+
+This proxy is commonly used in claims analytics when denial codes are unavailable.
+
+---
+
+## Modeling Approach
+
+### Unit of Prediction
+- **One row = one claim**
+- The model predicts the probability that a claim will be denied.
+
+### Claim Segmentation
+Claims were modeled in three ways:
+1. Combined (Inpatient + Outpatient)
+2. Inpatient-only (IP)
+3. Outpatient-only (OP)
+
+This was done because IP and OP claims have different reimbursement mechanics and denial drivers.
+
+---
+
+## Feature Engineering
+
+### Claim-Level Features
+- Claim duration
+- Primary payer payment amount
+- Length of stay (inpatient only)
+
+### Provider History Features
+- Provider’s past claim volume
+- Provider’s historical denial rate  
+  (computed using only prior claims to avoid leakage)
+
+### Beneficiary Context
+- Age at claim time
+- Chronic condition indicators
+- Number of chronic conditions
+- Coverage months (Part A / Part B)
+
+### Categorical Features
+- Provider ID
+- DRG (inpatient)
+- Demographics (sex, race)
+
+---
+
+## Data Leakage Prevention
+
+Several steps were taken to ensure realistic evaluation:
+
+- Time-based train/test split
+- Provider history features computed using only past data
+- Claims with missing service dates excluded from modeling
+- Date columns used only for splitting, not as model inputs
+
+---
+
+## Models Used
+
+### Baseline Model
+- **Logistic Regression**
+- Class-weighted to address severe class imbalance
+- Chosen for:
+  - stability
+  - interpretability
+  - suitability for sparse tabular data
+
+Tree-based models were considered, but the project prioritizes explainability and business clarity.
+
+---
+
+## Evaluation Strategy
+
+### Why Accuracy Is Not Used
+Denials are rare (~3–4%).  
+A model predicting all claims as “paid” would achieve very high accuracy but zero business value.
+
+### Primary Evaluation Method
+Models are evaluated based on **review capacity**:
+
+- Top 1% highest-risk claims reviewed
+- Top 5%
+- Top 10%
+
+Metrics reported:
+- Recall for denied claims
+- Precision (review efficiency)
+- Review volume
+
+This mirrors real operational decision-making.
+
+---
+
+## Key Results (Summary)
+
+### Inpatient Claims
+- Stronger predictive signal
+- Provider history and DRG features are major drivers
+- Meaningful recall achieved at realistic review volumes
+
+### Outpatient Claims
+- Weaker predictive signal
+- Recall scales roughly linearly with review rate
+- Indicates OP denials are driven more by:
+  - coding
+  - authorization
+  - administrative factors not present in SynPUF
+
+This distinction is a key insight of the project.
+
+---
+
+## Business Impact Framing
+
+The model is designed to support **pre-submission or early review workflows**.
+
+Example decision framework:
+- Review top 5% highest-risk claims
+- Catch a meaningful share of denials early
+- Reduce rework, resubmissions, and operational cost
+
+Rather than automating denials, the model **prioritizes human review**.
+
+---
+
+## Project Structure
+
+├── data/
+│ ├── beneficiary_summary_clean.parquet
+│ ├── inpatient_claims_clean.parquet
+│ └── outpatient_claims_clean.parquet
+│
+├── notebooks/
+│ ├── 01_data_cleaning.ipynb
+│ ├── 02_feature_engineering.ipynb
+│ ├── 03_ip_modeling.ipynb
+│ ├── 04_op_modeling.ipynb
+│
+├── outputs/
+│ ├── ip_threshold_results.txt
+│ ├── op_threshold_results.txt
+│
+├── README.md
+
+---
